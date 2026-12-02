@@ -48,3 +48,15 @@ function imul(a: number, b: number): number {
     return ((aLo * bLo) + (((aHi * bLo + aLo * bHi) << 16) >>> 0)) | 0
 }
 ```
+
+## Data
+
+- `api` arrives as plain objects, not as instances of the package's classes (`LoreScriptApi`, `LoreScriptArgs`, …): type your fixtures with them, but build them as object literals.
+- It is built in another realm: `x instanceof Date` is false for its dates, so use `getTime()` and the like rather than `instanceof`; the same goes for `instanceof Array` and the other built-ins.
+- `user.info.fullName` ends with the faction's initial and the level, as in `alice [B5]` for a level-5 player of Bene.
+- `user.faction.name` is the bare word `Bene`, `Male` or `Neutrale`, with no emoji and no article.
+- `user.progression.powerLevel` runs in the thousands even at low levels (1255 at level 5, for one).
+- `user.company` has `name` only when the user has a company: a user without one gets the package's `LoreScriptUserNoCompany`, which has no fields, so check with `'name' in user.company`.
+- `args.content` is an array of strings, empty when the item is used without arguments.
+
+`src/run.ts`, the tests and `npm run sandbox` pass data in these shapes.
