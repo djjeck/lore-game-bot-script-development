@@ -167,6 +167,11 @@ export function runInSandbox(source, { api = defaultApi, args } = {}) {
     return { result, warnings }
 }
 
+/** Runs a script file as the bot does: `runInSandbox` on its contents */
+export function runFileInSandbox(file, options) {
+    return runInSandbox(readFileSync(file, 'utf8'), options)
+}
+
 /** The text with its entities shown as tags, as in `<bold>bold</bold>` */
 export function renderEntities(text, entities) {
     const opens = new Map()
@@ -192,7 +197,7 @@ export function renderEntities(text, entities) {
 
 function main([file = 'src/script.ts', ...args]) {
     try {
-        const { result, warnings } = runInSandbox(readFileSync(file, 'utf8'), args.length > 0 ? { args } : {})
+        const { result, warnings } = runFileInSandbox(file, args.length > 0 ? { args } : {})
         for (const warning of warnings) console.warn(`warning: ${warning}`)
         console.log(renderEntities(result.text, result.entities))
         console.log(`\nOK: ${result.text.length}/${LIMITS.textLength} characters, ${result.entities.length} entities`)

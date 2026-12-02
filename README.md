@@ -14,7 +14,7 @@ Create your own custom execution script for your custom item and catch errors be
 ## Development
 1. Edit the default function in `src/script.ts`, ensuring an instance of `FormattedString` is returned (plain strings are not accepted)
 2. Run the script with `npm run dev` making sure your desired output is returned
-3. Run the test suite from cli with `npm run test`. The default test suite ensures your script has 100% coverage of the API edge cases.
+3. Run the test suite from cli with `npm run test`. The default test suite ensures your script has 100% coverage of the API edge cases. It runs your script twice over: in plain Node, which gives the API's types and edge cases, and in the bot's sandbox, as `npm run sandbox` does, because plain Node passes scripts the bot refuses (a `Math.log`, a `setTimeout`, an `instanceof Date` on the API's dates, a plain string as the result)
 4. Run the script as the bot does with `npm run sandbox` (or `npm run sandbox -- <file> [args...]` for another file, with `args...` as `api.args.content`): it compiles the script, runs it in a sandbox with the bot's globals and limits, and prints the result with its entities shown as tags, or the reason the bot would refuse it. What the bot allows is described in [SANDBOX.md](SANDBOX.md)
 
 ## Deploy

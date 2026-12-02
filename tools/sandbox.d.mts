@@ -32,5 +32,8 @@ export interface SandboxRun {
 /** Runs a script's source as the bot does, or throws a SandboxError with the reason it would refuse it */
 export declare function runInSandbox(source: string, options?: SandboxOptions): SandboxRun
 
+/** Runs a script file as the bot does: `runInSandbox` on its contents */
+export declare function runFileInSandbox(file: string | URL, options?: SandboxOptions): SandboxRun
+
 /** The text with its entities shown as tags, as in `<bold>bold</bold>` */
 export declare function renderEntities(text: string, entities: readonly { type: string, offset: number, length: number }[]): string
