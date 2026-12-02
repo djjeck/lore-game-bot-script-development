@@ -15,7 +15,8 @@ Create your own custom execution script for your custom item and catch errors be
 1. Edit the default function in `src/script.ts`, ensuring an instance of `FormattedString` is returned (plain strings are not accepted)
 2. Run the script with `npm run dev` making sure your desired output is returned
 3. Run the test suite from cli with `npm run test`. The default test suite ensures your script has 100% coverage of the API edge cases.
+4. Run the script as the bot does with `npm run sandbox` (or `npm run sandbox -- <file> [args...]` for another file, with `args...` as `api.args.content`): it compiles the script, runs it in a sandbox with the bot's globals and limits, and prints the result with its entities shown as tags, or the reason the bot would refuse it. What the bot allows is described in [SANDBOX.md](SANDBOX.md)
 
 ## Deploy
-1. *Remove the top-level imports from the `script.ts` file* (if you don't, you will get the error `require is not a function`)
+1. *Remove the top-level imports from the `script.ts` file* (if you don't, you will get the error `require is not a function`). `npm run sandbox` removes them itself and warns about each one, so you can keep them while developing
 2. Upload your script file using the item `Usage Generator` in-game with the `.ts` extension (it will be automatically compiled and renamed)
