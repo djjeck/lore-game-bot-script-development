@@ -1,9 +1,8 @@
 // Runs a script the way LoreGameBot does: compiled to CommonJS, in a restricted
 // sandbox, with 5 s of work and a FormattedString as its only accepted result.
-// See SANDBOX.md for what the bot allows. Usage: npm run sandbox -- [file] [args...]
+// See SANDBOX.md for what the bot allows; `npm run sandbox` is in sandbox-cli.mjs.
 
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import * as parseMode from '@grammyjs/parse-mode'
 import ts from 'typescript'
@@ -219,20 +218,4 @@ export function renderEntities(text, entities) {
         if (at < text.length) out += text[at]
     }
     return out
-}
-
-function main([file = 'src/script.ts', ...args]) {
-    try {
-        const { result, warnings } = runFileInSandbox(file, args.length > 0 ? { args } : {})
-        for (const warning of warnings) console.warn(`warning: ${warning}`)
-        console.log(renderEntities(result.text, result.entities))
-        console.log(`\nOK: ${result.text.length}/${LIMITS.textLength} characters, ${result.entities.length} entities`)
-    } catch (error) {
-        console.error(error instanceof SandboxError ? error.message : describe(error))
-        process.exitCode = 1
-    }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    main(process.argv.slice(2))
 }
