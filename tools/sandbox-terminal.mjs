@@ -75,7 +75,10 @@ export function renderAnsi(text, entities) {
 
 const isStyled = (stream) => Boolean(stream.isTTY) && !process.env.NO_COLOR
 
-const sayDim = (text) => console.log(isStyled(process.stdout) ? paint(text, DIM) : text)
+/** Prints a line of the tool's own */
+export function showNote(text) {
+    console.log(isStyled(process.stdout) ? paint(text, DIM) : text)
+}
 
 /** Prints what went wrong, on stderr */
 export function showProblem(text) {
@@ -89,5 +92,5 @@ export function showRun({ result, warnings, elapsedMs }) {
     for (const warning of warnings) showProblem(`warning: ${warning}`)
     console.log(styled ? renderAnsi(text, entities) : renderEntities(text, entities))
     const time = styled ? `, ${Math.round(elapsedMs)} ms` : ''
-    sayDim(`\nOK: ${text.length}/${LIMITS.textLength} characters, ${entities.length} entities${time}`)
+    showNote(`\nOK: ${text.length}/${LIMITS.textLength} characters, ${entities.length} entities${time}`)
 }

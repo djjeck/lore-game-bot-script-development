@@ -1,18 +1,28 @@
 // `npm run sandbox`: tests an item's script from the command line, before it is uploaded.
 // Usage: npm run sandbox -- [file] [args...] [options]; see --help
 
+import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseRomeTime } from './rome-time.mjs'
-import { showProblem, showRun } from './sandbox-terminal.mjs'
-import { TIME_ZONE, defaultApi, runFileInSandbox } from './sandbox.mjs'
+import { createSession } from './sandbox-session.mjs'
+import { showNote, showProblem, showRun } from './sandbox-terminal.mjs'
+import { TIME_ZONE, defaultApi } from './sandbox.mjs'
 
 const FACTIONS = ['Bene', 'Male', 'Neutrale']
 
 const HELP = `Usage: npm run sandbox -- [file] [args...] [options]
 
-Runs an item's script as the bot does, with args... as its arguments. The file is
-src/script.ts by default.
+Tests an item's script, src/script.ts by default, by running it as the bot does.
+
+With args..., runs it once with them. Without, runs it once without arguments, as the
+bot's trial at upload does, then on a terminal asks for more uses:
+  /usa <words of the item's name> # <arguments>
+  <arguments>                the same, without naming the item
+  (an empty line)            uses the item without arguments
+  /exit, Ctrl+C or Ctrl+D    ends the test
+The file is read again at each use, so your edits need no restart. The same lines can be
+piped in; the exit code is then 1 if any use fails.
 
 Options:
   --item "<name>"            the item's name (${defaultApi.item.name})
@@ -63,24 +73,84 @@ export function parseOptions(argv) {
     }
 }
 
+/** Shows a session's run, and returns whether the bot would accept it */
+function show(run) {
+    if (run.problem === undefined) showRun(run)
+    else showProblem(run.problem)
+    return run.problem === undefined
+}
+
+function prompt(session) {
+    showNote('\nMore uses: /usa <words of the item\'s name> # <arguments>, or just the arguments; an empty line for none; /exit to end')
+    const lines = createInterface({ input: process.stdin, output: process.stdout, prompt: '> ' })
+    lines.on('line', (line) => {
+        if (line.trim() === '/exit') {
+            lines.off('close', endLine)
+            lines.close()
+            return
+        }
+        show(session.use(line))
+        console.log()
+        lines.prompt()
+    })
+    // Ctrl+C and Ctrl+D leave the cursor on the prompt's line
+    const endLine = () => console.log()
+    lines.on('close', endLine)
+    lines.prompt()
+}
+
+// Not every stdin that is no terminal comes to an end: some programs leave theirs open
+// without ever writing to it. If nothing comes in time, there are no commands.
+const FIRST_COMMAND_MS = 3000
+
+function runPiped(session) {
+    const { stdin } = process
+    const lines = createInterface({ input: stdin, crlfDelay: Infinity })
+    let ended = false
+    const end = () => {
+        ended = true
+        clearTimeout(timer)
+        lines.close()
+        // An open pipe would keep the process running
+        stdin.destroy()
+    }
+    const timer = setTimeout(end, FIRST_COMMAND_MS)
+    stdin.once('data', () => clearTimeout(timer))
+    // A stdin that cannot be read has no commands
+    stdin.on('error', end)
+    lines.on('close', end)
+    lines.on('line', (line) => {
+        // Lines already read keep coming after close()
+        if (ended) return
+        if (line.trim() === '/exit') {
+            end()
+            return
+        }
+        console.log(`\n> ${line}`)
+        if (!show(session.use(line))) process.exitCode = 1
+    })
+}
+
 function main(argv) {
-    let options
     try {
-        options = parseOptions(argv)
+        const options = parseOptions(argv)
+        if (options.help) {
+            console.log(HELP)
+            return
+        }
+        const session = createSession(options)
+        const withArguments = options.args.length > 0
+        const interactive = !withArguments && process.stdin.isTTY && process.stdout.isTTY
+        if (interactive) showNote(`${session.summary}\n`)
+        const accepted = show(session.run(options.args))
+        if (interactive) {
+            prompt(session)
+            return
+        }
+        if (!accepted) process.exitCode = 1
+        if (!withArguments && !process.stdin.isTTY) runPiped(session)
     } catch (error) {
-        console.error(`${error.message}\nSee npm run sandbox -- --help`)
-        process.exitCode = 1
-        return
-    }
-    const { file, args, api, at, help } = options
-    if (help) {
-        console.log(HELP)
-        return
-    }
-    try {
-        showRun(runFileInSandbox(file, { api, args, now: at }))
-    } catch (error) {
-        showProblem(error.message)
+        showProblem(`${error.message}\nSee npm run sandbox -- --help`)
         process.exitCode = 1
     }
 }

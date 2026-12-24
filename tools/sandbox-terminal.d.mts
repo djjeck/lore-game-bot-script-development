@@ -9,6 +9,9 @@ export declare function renderAnsi(
     entities: readonly { type: string, offset: number, length: number, url?: string }[],
 ): string
 
+/** Prints a line of the tool's own */
+export declare function showNote(text: string): void
+
 /** Prints what went wrong, on stderr */
 export declare function showProblem(text: string): void
 
