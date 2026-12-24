@@ -142,8 +142,8 @@ function describe(error) {
 }
 
 /**
- * Runs a script's source as the bot does. Returns its result and the warnings,
- * or throws a SandboxError with the reason the bot would refuse it.
+ * Runs a script's source as the bot does. Returns its result, the warnings and its
+ * run time, or throws a SandboxError with the reason the bot would refuse it.
  */
 export function runInSandbox(source, { api = defaultApi, args, now } = {}) {
     const bytes = Buffer.byteLength(source, 'utf8')
@@ -164,6 +164,7 @@ export function runInSandbox(source, { api = defaultApi, args, now } = {}) {
     const load = vm.runInContext(`(function (exports, module, require) {\n${code}\n})`, context, { filename: 'script.js', lineOffset: -1 })
     const state = { settled: false }
     context.__sandbox = { load, api: apiFromAnotherRealm({ ...api, args: { content: args ?? api.args.content } }), state }
+    const startedAt = performance.now()
     try {
         vm.runInContext(`(function (s) {
             delete __sandbox
@@ -180,6 +181,7 @@ export function runInSandbox(source, { api = defaultApi, args, now } = {}) {
         throw new SandboxError(`The script failed: ${describe(error)}`)
     }
 
+    const elapsedMs = performance.now() - startedAt
     if (!state.settled) throw new SandboxError(`The script's promise never settled (there are no timers)`)
     if ('error' in state) throw new SandboxError(`The script failed: ${describe(state.error)}`)
     const result = state.value
@@ -189,7 +191,7 @@ export function runInSandbox(source, { api = defaultApi, args, now } = {}) {
     if (result.text.length > LIMITS.textLength) {
         throw new SandboxError(`The result's text is ${result.text.length} characters, over Telegram's ${LIMITS.textLength}`)
     }
-    return { result, warnings }
+    return { result, warnings, elapsedMs }
 }
 
 /** Runs a script file as the bot does: `runInSandbox` on its contents */

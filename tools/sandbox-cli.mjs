@@ -4,7 +4,8 @@
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseRomeTime } from './rome-time.mjs'
-import { LIMITS, TIME_ZONE, defaultApi, renderEntities, runFileInSandbox } from './sandbox.mjs'
+import { showProblem, showRun } from './sandbox-terminal.mjs'
+import { TIME_ZONE, defaultApi, runFileInSandbox } from './sandbox.mjs'
 
 const FACTIONS = ['Bene', 'Male', 'Neutrale']
 
@@ -77,12 +78,9 @@ function main(argv) {
         return
     }
     try {
-        const { result, warnings } = runFileInSandbox(file, { api, args, now: at })
-        for (const warning of warnings) console.warn(`warning: ${warning}`)
-        console.log(renderEntities(result.text, result.entities))
-        console.log(`\nOK: ${result.text.length}/${LIMITS.textLength} characters, ${result.entities.length} entities`)
+        showRun(runFileInSandbox(file, { api, args, now: at }))
     } catch (error) {
-        console.error(error.message)
+        showProblem(error.message)
         process.exitCode = 1
     }
 }

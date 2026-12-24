@@ -29,6 +29,8 @@ export interface SandboxRun {
     result: FormattedString
     /** One per top-level import removed */
     warnings: string[]
+    /** The script's run time, which the bot limits to `LIMITS.timeoutMs` */
+    elapsedMs: number
 }
 
 /** Runs a script's source as the bot does, or throws a SandboxError with the reason it would refuse it */
