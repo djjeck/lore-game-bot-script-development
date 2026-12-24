@@ -21,6 +21,8 @@ export interface SandboxOptions {
     api?: LoreScriptApi
     /** Replaces `api.args.content` */
     args?: string[]
+    /** When the script's clock starts, as a Date or epoch ms; it advances normally from there. The real time if omitted */
+    now?: Date | number
 }
 
 export interface SandboxRun {

@@ -48,6 +48,31 @@ Function = undefined
 globalThis = undefined
 `
 
+// Moves the script's clock by `offset` ms. A Proxy, so that Date stays callable without `new`
+// and subclassable. The argument-less Intl formats read the engine's clock, not Date's.
+const SHIFT_CLOCK = `(function (offset) {
+    var RealDate = Date
+    var realNow = Date.now
+    var now = { now() { return realNow() + offset } }.now
+    Object.defineProperty(RealDate, 'now', { value: now })
+    Date = new Proxy(RealDate, {
+        apply: () => new RealDate(now()).toString(),
+        construct: (target, args, newTarget) => Reflect.construct(target, args.length > 0 ? args : [now()], newTarget),
+    })
+    Object.defineProperty(RealDate.prototype, 'constructor', { value: Date })
+
+    var proto = Intl.DateTimeFormat.prototype
+    var { get: getFormat } = Object.getOwnPropertyDescriptor(proto, 'format')
+    var { formatToParts } = proto
+    Object.defineProperty(proto, 'format', { get() {
+        var format = getFormat.call(this)
+        return (date) => format(date === undefined ? now() : date)
+    } })
+    Object.defineProperty(proto, 'formatToParts', { value: { formatToParts(date) {
+        return formatToParts.call(this, date === undefined ? now() : date)
+    } }.formatToParts })
+})`
+
 // Made-up data in the shapes the bot sends
 export const defaultApi = {
     item: { name: 'la macchina della fusione' },
@@ -121,7 +146,7 @@ function describe(error) {
  * Runs a script's source as the bot does. Returns its result and the warnings,
  * or throws a SandboxError with the reason the bot would refuse it.
  */
-export function runInSandbox(source, { api = defaultApi, args } = {}) {
+export function runInSandbox(source, { api = defaultApi, args, now } = {}) {
     const bytes = Buffer.byteLength(source, 'utf8')
     if (bytes > LIMITS.scriptBytes) {
         throw new SandboxError(`The script is ${bytes} bytes, over the bot's 3,000,000`)
@@ -134,6 +159,7 @@ export function runInSandbox(source, { api = defaultApi, args } = {}) {
     for (const name of GRAMMY_GLOBALS) globals[name] = parseMode[name]
     // afterEvaluate: the script's promise jobs run inside the time limit too
     const context = vm.createContext(globals, { microtaskMode: 'afterEvaluate' })
+    if (now !== undefined) vm.runInContext(SHIFT_CLOCK, context)(Number(now) - Date.now())
     vm.runInContext(SETUP, context)
 
     const load = vm.runInContext(`(function (exports, module, require) {\n${code}\n})`, context, { filename: 'script.js', lineOffset: -1 })
