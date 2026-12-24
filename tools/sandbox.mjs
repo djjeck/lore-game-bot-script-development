@@ -50,7 +50,7 @@ globalThis = undefined
 
 // Made-up data in the shapes the bot sends
 export const defaultApi = {
-    item: { name: 'una moneta' },
+    item: { name: 'la macchina della fusione' },
     user: {
         info: {
             username: 'alice',
